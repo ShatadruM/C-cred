@@ -1,7 +1,6 @@
 const express = require("express");
 const router = express.Router();
 const jwt = require("jsonwebtoken");
-const redisClient = require("../utils/redisClient");
 
 require('dotenv').config();
 
@@ -20,21 +19,9 @@ router.post("/login", (req, res) => {
   res.json({ token });
 });
 
-// Logout
-router.post("/logout", async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(400).json({ message: "No token provided" });
-
-  const token = authHeader.split(" ")[1];
-  const decoded = jwt.decode(token);
-  if (!decoded) return res.status(400).json({ message: "Invalid token" });
-
-  // Calculate remaining TTL for Redis
-  const expiresIn = decoded.exp * 1000 - Date.now();
-  if (expiresIn > 0) {
-    await redisClient.set(token, "blacklisted", { PX: expiresIn }); // PX = TTL in ms
-  }
-
+// Logout (stateless, just a client-side action)
+router.post("/logout", (req, res) => {
+  // On client, remove the JWT from localStorage or cookie
   res.json({ message: "Logged out successfully" });
 });
 
